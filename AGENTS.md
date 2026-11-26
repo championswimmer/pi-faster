@@ -38,3 +38,7 @@ npm run check   # tsc --noEmit
 npm test
 npm run build && pi -e ./dist/index.js
 ```
+
+## Releasing
+
+Commits follow Conventional Commits (`feat:`, `fix:`, `docs:`...); `cliff.toml` turns them into the changelog. To release: bump `version` in `package.json`, commit to `main`, then `git tag vX.Y.Z && git push --tags`. The `Release` workflow tests, publishes to npm (trusted publishing), creates the GitHub release with git-cliff notes, and commits the regenerated `CHANGELOG.md` to `main`. Do not edit `CHANGELOG.md` by hand.
