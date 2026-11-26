@@ -3,7 +3,7 @@
  * See fast.ts for exactly what is injected into each provider's request.
  */
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { applyFast, isEligible } from "./fast.js";
+import { applyFast, cacheWarnTokens, isEligible } from "./fast.js";
 import { loadEnabled, saveEnabled } from "./settings.js";
 
 const STATUS_KEY = "pi-faster";
@@ -59,13 +59,26 @@ export default function piFaster(pi: ExtensionAPI) {
         say(`Fast mode: ${enabled ? "on" : "off"}`);
         return;
       }
+      const wasEnabled = enabled;
       enabled = arg === "on" ? true : arg === "off" ? false : !enabled;
       cooldownUntil = 0;
       saveEnabled(enabled);
       refresh(ctx);
+      if (!ctx.hasUI) return;
       const m = ctx.model;
       const applies = m ? isEligible(m) : false;
-      say(`Fast mode ${enabled ? "ON" : "OFF"}.${applies ? " Switching speed misses the prompt cache once." : ""}`);
+      ctx.ui.notify(`Fast mode ${enabled ? "ON" : "OFF"}.`, "info");
+      if (enabled && !applies)
+        ctx.ui.notify(
+          `Fast mode isn't available for the current model${m ? ` (${m.provider}/${m.id})` : ""}; requests are unchanged. It applies when you switch to a supported model (see fast-config.json).`,
+          "warning",
+        );
+      const tokens = ctx.getContextUsage()?.tokens ?? 0;
+      if (enabled !== wasEnabled && applies && tokens > cacheWarnTokens())
+        ctx.ui.notify(
+          `Heads up: your context is already ~${Math.round(tokens / 1000)}k tokens. Switching fast mode ${enabled ? "on" : "off"} will miss the prompt cache on the next request, so it will be slower and costlier once.`,
+          "warning",
+        );
     },
   });
 }

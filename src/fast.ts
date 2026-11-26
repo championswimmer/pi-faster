@@ -1,18 +1,9 @@
 /**
- * Pure payload transforms for fast mode. No pi imports, so it is unit-testable.
- *
- * What gets injected, per provider API (see README):
- *  - anthropic-messages (provider "anthropic"): `speed: "fast"` (+ beta header
- *    `fast-mode-2026-02-01` on Opus 5 only). Allowlisted models only: the API
- *    returns 400 for unsupported models instead of downgrading.
- *  - openai-responses / azure-openai-responses / openai-codex-responses:
- *    `service_tier: "priority"` (what Codex `/fast` sends on the wire).
- *  - openai-completions (provider "openai" only): `service_tier: "priority"`.
- *  - google-generative-ai (Gemini API): `config.serviceTier: "priority"`.
- *  - google-vertex: header `X-Vertex-AI-LLM-Shared-Request-Type: priority`
- *    in `config.httpOptions.headers` (Priority PayGo; spills over from
- *    Provisioned Throughput, so we deliberately omit `Request-Type: shared`).
+ * Data-driven payload transforms for fast mode. The rules live in
+ * ../fast-config.json (which request field, for which api/provider/model).
+ * No pi imports, so it is unit-testable.
  */
+import { readFileSync } from "node:fs";
 
 export const ANTHROPIC_FAST_BETA = "fast-mode-2026-02-01";
 export const VERTEX_TIER_HEADER = "X-Vertex-AI-LLM-Shared-Request-Type";
@@ -23,111 +14,129 @@ export interface ModelRef {
   id?: string;
 }
 
-const OPENAI_RESPONSES_APIS = new Set([
-  "openai-responses",
-  "azure-openai-responses",
-  "openai-codex-responses",
-]);
+export type Op =
+  | { op: "set"; path: string; value: unknown }
+  | { op: "append"; path: string; values: unknown[] }
+  | { op: "setHeader"; path: string; name: string; value: string };
 
-/** Ids only, ignoring provider prefixes / date suffixes. */
+export interface Rule {
+  id: string;
+  description?: string;
+  apis: string[];
+  providers?: string[];
+  models: string[];
+  excludeModels?: string[];
+  requires?: string[];
+  inject: Op[];
+}
+
+export interface FastConfig {
+  cacheWarnTokens: number;
+  rules: Rule[];
+}
+
+export const DEFAULT_CONFIG_URL = new URL("../fast-config.json", import.meta.url);
+
+export function loadConfig(file: string | URL = DEFAULT_CONFIG_URL): FastConfig {
+  const raw = JSON.parse(readFileSync(file, "utf8"));
+  return { cacheWarnTokens: raw.cacheWarnTokens ?? 10000, rules: raw.rules ?? [] };
+}
+
+let cached: FastConfig | undefined;
+function config(): FastConfig {
+  return (cached ??= loadConfig());
+}
+/** Test hook. */
+export function setConfig(c: FastConfig | undefined): void {
+  cached = c;
+}
+export function cacheWarnTokens(): number {
+  return config().cacheWarnTokens;
+}
+
+/** Id without any "provider/" or "models/" prefix, lowercased. */
 function bareId(id: string | undefined): string {
   return (id ?? "").toLowerCase().replace(/^.*\//, "");
 }
 
-/** GA fast-mode models on the Claude API (no beta header needed). */
-const ANTHROPIC_GA = /^claude-(opus-5-5|fable-5-2|mythos-5-2)(?![\d])/;
-/** Research-preview model: exactly claude-opus-5, never claude-opus-5-5. */
-const ANTHROPIC_BETA = /^claude-opus-5(?:-\d{8})?$/;
-
-export function anthropicFastKind(id: string | undefined): "ga" | "beta" | undefined {
-  const b = bareId(id);
-  if (ANTHROPIC_GA.test(b)) return "ga";
-  if (ANTHROPIC_BETA.test(b)) return "beta";
-  return undefined;
+function matchRule(rule: Rule, m: ModelRef): boolean {
+  if (!m.api || !rule.apis.includes(m.api)) return false;
+  if (rule.providers && !(m.provider && rule.providers.includes(m.provider))) return false;
+  const id = bareId(m.id);
+  if (!rule.models.some((re) => new RegExp(re, "i").test(id))) return false;
+  if (rule.excludeModels?.some((re) => new RegExp(re, "i").test(id))) return false;
+  return true;
 }
 
-function isGemini(id: string | undefined): boolean {
-  return /^gemini-/.test(bareId(id));
+export function findRule(m: ModelRef): Rule | undefined {
+  return config().rules.find((r) => matchRule(r, m));
 }
 
-const OPENAI_PROVIDERS = new Set(["openai", "openai-codex", "azure-openai-responses"]);
-
-function isOpenAiPriorityModel(provider: string | undefined, id: string | undefined): boolean {
-  if (!provider || !OPENAI_PROVIDERS.has(provider)) return false; // not OpenRouter/Copilot/etc.
-  const b = bareId(id);
-  return /^(gpt-|o\d|codex)/.test(b) && !/^gpt-(oss|image)/.test(b);
-}
-
-export type Strategy =
-  | "anthropic"
-  | "openai-tier"
-  | "gemini-tier"
-  | "vertex-header";
-
-/** Which strategy (if any) applies for this API/provider/model combination. */
-export function strategyFor(m: ModelRef): Strategy | undefined {
-  const { api, provider, id } = m;
-  if (api === "anthropic-messages")
-    return provider === "anthropic" && anthropicFastKind(id) ? "anthropic" : undefined;
-  if (api && OPENAI_RESPONSES_APIS.has(api))
-    return isOpenAiPriorityModel(provider, id) ? "openai-tier" : undefined;
-  if (api === "openai-completions")
-    return provider === "openai" && isOpenAiPriorityModel(provider, id) ? "openai-tier" : undefined;
-  if (api === "google-generative-ai") return isGemini(id) ? "gemini-tier" : undefined;
-  if (api === "google-vertex") return isGemini(id) ? "vertex-header" : undefined;
-  return undefined;
+/** Rule id that applies to this api/provider/model, if any. */
+export function strategyFor(m: ModelRef): string | undefined {
+  return findRule(m)?.id;
 }
 
 export function isEligible(m: ModelRef): boolean {
-  return strategyFor(m) !== undefined;
+  return findRule(m) !== undefined;
+}
+
+type Obj = Record<string, any>;
+
+/** Copy-on-write set of a dotted path; returns the new root. */
+function withPath(root: Obj, path: string[], update: (cur: unknown) => unknown): Obj {
+  const [head, ...rest] = path;
+  const cur = root[head];
+  if (rest.length === 0) return { ...root, [head]: update(cur) };
+  const child = cur && typeof cur === "object" && !Array.isArray(cur) ? (cur as Obj) : {};
+  return { ...root, [head]: withPath(child, rest, update) };
+}
+
+function getPath(root: Obj, path: string[]): unknown {
+  let cur: any = root;
+  for (const k of path) {
+    if (cur == null || typeof cur !== "object") return undefined;
+    cur = cur[k];
+  }
+  return cur;
+}
+
+function applyOp(p: Obj, op: Op): Obj {
+  const path = op.path.split(".");
+  switch (op.op) {
+    case "set":
+      return getPath(p, path) == null ? withPath(p, path, () => op.value) : p;
+    case "append":
+      return withPath(p, path, (cur) => {
+        const arr = Array.isArray(cur) ? cur : [];
+        return [...arr, ...op.values.filter((v) => !arr.includes(v))];
+      });
+    case "setHeader": {
+      const headers = getPath(p, path);
+      if (
+        headers &&
+        typeof headers === "object" &&
+        Object.keys(headers).some((k) => k.toLowerCase() === op.name.toLowerCase())
+      )
+        return p;
+      return withPath(p, path, (cur) => ({ ...((cur as Obj) ?? {}), [op.name]: op.value }));
+    }
+  }
 }
 
 /**
  * Returns a new payload with fast mode applied, or undefined when nothing
- * should change. `model` describes the *active* model (api/provider); the
- * payload's own `model` field wins for the id check, since compaction or
- * summaries may use a different model.
+ * should change. `model` is the active model (api/provider); the payload's own
+ * `model` field wins for the id match (compaction/summaries may differ).
  */
 export function applyFast(payload: unknown, model: ModelRef): unknown | undefined {
-  if (!payload || typeof payload !== "object") return undefined;
-  const p = payload as Record<string, any>;
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) return undefined;
+  const p = payload as Obj;
   const id = typeof p.model === "string" ? p.model : model.id;
-  const strategy = strategyFor({ ...model, id });
-  if (!strategy) return undefined;
-  // Payload shape must match the active api (compaction etc. may differ).
-  if (strategy === "anthropic" && !Array.isArray(p.messages)) return undefined;
-  if ((strategy === "gemini-tier" || strategy === "vertex-header") && !("contents" in p)) return undefined;
-
-  switch (strategy) {
-    case "anthropic": {
-      if (p.speed !== undefined) return undefined;
-      const next: Record<string, any> = { ...p, speed: "fast" };
-      if (anthropicFastKind(id) === "beta") {
-        const betas: string[] = Array.isArray(p.betas) ? p.betas : [];
-        if (!betas.includes(ANTHROPIC_FAST_BETA)) next.betas = [...betas, ANTHROPIC_FAST_BETA];
-      }
-      return next;
-    }
-    case "openai-tier":
-      if (p.service_tier !== undefined && p.service_tier !== null) return undefined; // respect user's flex etc.
-      return { ...p, service_tier: "priority" };
-    case "gemini-tier": {
-      const config = (p.config ?? {}) as Record<string, any>;
-      if (config.serviceTier !== undefined) return undefined;
-      return { ...p, config: { ...config, serviceTier: "priority" } };
-    }
-    case "vertex-header": {
-      const config = (p.config ?? {}) as Record<string, any>;
-      const httpOptions = (config.httpOptions ?? {}) as Record<string, any>;
-      const headers = (httpOptions.headers ?? {}) as Record<string, string>;
-      if (Object.keys(headers).some((k) => k.toLowerCase() === VERTEX_TIER_HEADER.toLowerCase())) return undefined;
-      return {
-        ...p,
-        config: {
-          ...config,
-          httpOptions: { ...httpOptions, headers: { ...headers, [VERTEX_TIER_HEADER]: "priority" } },
-        },
-      };
-    }
-  }
+  const rule = findRule({ ...model, id });
+  if (!rule) return undefined;
+  if (rule.requires?.some((k) => !(k in p))) return undefined;
+  let next: Obj = p;
+  for (const op of rule.inject) next = applyOp(next, op);
+  return next === p ? undefined : next;
 }

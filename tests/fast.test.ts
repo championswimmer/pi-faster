@@ -69,7 +69,10 @@ test("anthropic non-anthropic providers unchanged", () => {
 
 test("anthropic existing speed respected", () => {
   assert.equal(applyFast({ messages: [], model: "claude-opus-5-5", speed: "standard" }, anth("claude-opus-5-5")), undefined);
-  assert.equal(applyFast({ messages: [], model: "claude-opus-5", speed: "fast" }, anth("claude-opus-5")), undefined);
+  // existing speed kept, but opus-5 still needs the beta header
+  const o: any = applyFast({ messages: [], model: "claude-opus-5", speed: "fast" }, anth("claude-opus-5"));
+  assert.equal(o.speed, "fast");
+  assert.deepEqual(o.betas, [BETA]);
 });
 
 test("openai responses/azure/codex get service_tier priority", () => {
@@ -200,4 +203,15 @@ test("settings load/save with temp file", () => {
   assert.equal(loadEnabled(bad), false);
   writeFileSync(bad, JSON.stringify({ enabled: "yes" }));
   assert.equal(loadEnabled(bad), false);
+});
+
+test("shipped fast-config.json is valid and every rule is well-formed", async () => {
+  const { loadConfig } = await import("../src/fast.ts");
+  const c = loadConfig();
+  assert.ok(c.cacheWarnTokens > 0);
+  assert.ok(c.rules.length >= 6);
+  for (const r of c.rules) {
+    assert.ok(r.id && r.apis.length && r.models.length && r.inject.length, r.id);
+    for (const re of [...r.models, ...(r.excludeModels ?? [])]) new RegExp(re, "i");
+  }
 });

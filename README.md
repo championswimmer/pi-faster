@@ -71,3 +71,12 @@ MIT. Copyright (c) 2026 Arnav Gupta.
 ## Known limitation
 
 pi's cost display doesn't know about injected tiers: Anthropic `speed:"fast"` and (for Completions/Azure/Codex) `service_tier` are billed at the premium rate by the provider, but pi may show standard-rate cost.
+
+## Configuration: `fast-config.json`
+
+What gets injected, and for which api/provider/model, is data, not code: see `fast-config.json` (shipped with the extension). Each rule has `apis`, optional `providers`, `models` (regexes on the model id), optional `excludeModels`, optional `requires` (payload keys that must exist), and `inject` ops (`set`, `append`, `setHeader`). The first matching rule wins. `cacheWarnTokens` (default 10000) sets the context size above which toggling warns about a prompt-cache miss.
+
+## Warnings
+
+- `/fast on` on a model without fast mode warns that it has no effect (requests stay unchanged).
+- Toggling on or off while the context is above `cacheWarnTokens` warns that the next request will miss the prompt cache.

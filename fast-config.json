@@ -1,0 +1,68 @@
+{
+  "$comment": "Which request fields enable fast mode, per API + model. First matching rule wins. Edit here, not in code. Model patterns are case-insensitive regexes tested against the model id with any 'provider/' prefix removed. 'requires' lists top-level payload keys that must exist (guards against payloads from a different API). Ops: set (only if absent/null), append (unique values into an array), setHeader (case-insensitive; never overwrites). Paths are dotted into the provider-native payload.",
+  "cacheWarnTokens": 10000,
+  "rules": [
+    {
+      "id": "anthropic",
+      "description": "Anthropic fast mode, GA models (no beta header). Opus 5.5 / Fable 5.2 / Mythos 5.2.",
+      "apis": ["anthropic-messages"],
+      "providers": ["anthropic"],
+      "models": ["^claude-(opus-5-5|fable-5-2|mythos-5-2)(?!\\d)"],
+      "requires": ["messages"],
+      "inject": [{ "op": "set", "path": "speed", "value": "fast" }]
+    },
+    {
+      "id": "anthropic",
+      "description": "Anthropic fast mode, research-preview Opus 5 (exactly claude-opus-5): needs the beta header.",
+      "apis": ["anthropic-messages"],
+      "providers": ["anthropic"],
+      "models": ["^claude-opus-5(-\\d{8})?$"],
+      "requires": ["messages"],
+      "inject": [
+        { "op": "set", "path": "speed", "value": "fast" },
+        { "op": "append", "path": "betas", "values": ["fast-mode-2026-02-01"] }
+      ]
+    },
+    {
+      "id": "openai-tier",
+      "description": "OpenAI priority processing (what Codex /fast sends on the wire). Responses-style APIs.",
+      "apis": ["openai-responses", "azure-openai-responses", "openai-codex-responses"],
+      "providers": ["openai", "openai-codex", "azure-openai-responses"],
+      "models": ["^(gpt-|o\\d|codex)"],
+      "excludeModels": ["^gpt-(oss|image)"],
+      "inject": [{ "op": "set", "path": "service_tier", "value": "priority" }]
+    },
+    {
+      "id": "openai-tier",
+      "description": "OpenAI priority processing over Chat Completions (first-party OpenAI only; other providers share this API id).",
+      "apis": ["openai-completions"],
+      "providers": ["openai"],
+      "models": ["^(gpt-|o\\d|codex)"],
+      "excludeModels": ["^gpt-(oss|image)"],
+      "inject": [{ "op": "set", "path": "service_tier", "value": "priority" }]
+    },
+    {
+      "id": "gemini-tier",
+      "description": "Gemini API priority inference (SDK config.serviceTier).",
+      "apis": ["google-generative-ai"],
+      "models": ["^gemini-"],
+      "requires": ["contents"],
+      "inject": [{ "op": "set", "path": "config.serviceTier", "value": "priority" }]
+    },
+    {
+      "id": "vertex-header",
+      "description": "Vertex Priority PayGo via header. Deliberately no X-Vertex-AI-LLM-Request-Type: shared, so Provisioned Throughput is used first.",
+      "apis": ["google-vertex"],
+      "models": ["^gemini-"],
+      "requires": ["contents"],
+      "inject": [
+        {
+          "op": "setHeader",
+          "path": "config.httpOptions.headers",
+          "name": "X-Vertex-AI-LLM-Shared-Request-Type",
+          "value": "priority"
+        }
+      ]
+    }
+  ]
+}
