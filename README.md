@@ -1,4 +1,4 @@
-# <img src="https://raw.githubusercontent.com/championswimmer/pi-faster/main/assets/icon.png" width="44" height="44" align="absmiddle" alt=""> pi-faster
+![pi-faster](https://raw.githubusercontent.com/championswimmer/pi-faster/main/assets/banner.png)
 
 [![npm version](https://img.shields.io/npm/v/pi-faster?style=flat-square)](https://www.npmjs.com/package/pi-faster)
 [![npm downloads](https://img.shields.io/npm/dm/pi-faster?style=flat-square)](https://www.npmjs.com/package/pi-faster)
@@ -7,25 +7,21 @@ A [pi](https://github.com/badlogic/pi-mono) extension that adds `/fast`: one tog
 
 It only changes requests for models known to support fast mode. For any other model, `/fast on` does nothing.
 
-## Check out my other Pi extensions
-
-- [![pi-background-monitor](https://img.shields.io/badge/🖥️_pi--background--monitor-lightgrey?style=flat-square)](https://github.com/championswimmer/pi-background-monitor) — Dedicated tmux background job monitoring.
-- [![pi-cache-graph](https://img.shields.io/badge/📊_pi--cache--graph-orange?style=flat-square)](https://github.com/championswimmer/pi-cache-graph) — Real-time prompt cache hit rates and token metrics.
-- [![pi-checklist](https://img.shields.io/badge/✅_pi--checklist-teal?style=flat-square)](https://github.com/championswimmer/pi-checklist) — Session task checklist with dependencies and a TUI renderer.
-- [![pi-context-decisions](https://img.shields.io/badge/🧠_pi--context--decisions-indigo?style=flat-square)](https://github.com/championswimmer/pi-context-decisions) — Selects relevant skills and optionally filters tools for each task.
-- [![pi-context-prune](https://img.shields.io/badge/✂️_pi--context--prune-green?style=flat-square)](https://github.com/championswimmer/pi-context-prune) — Prunes verbose tool outputs from context while preserving history.
-- [![pi-context-usage](https://img.shields.io/badge/🪟_pi--context--usage-purple?style=flat-square)](https://github.com/championswimmer/pi-context-usage) — Dot-grid visualization of context window token usage.
-- [![pi-faster](https://img.shields.io/badge/🚀_pi--faster-red?style=flat-square)](https://github.com/championswimmer/pi-faster) — Toggle provider fast mode (priority tier) with `/fast`.
-- [![pi-gauge](https://img.shields.io/badge/⚡_pi--gauge-yellow?style=flat-square)](https://github.com/championswimmer/pi-gauge) — Live tokens/sec and TTFT in the status bar.
-- [![pi-subagent-manager](https://img.shields.io/badge/🤖_pi--subagent--manager-blue?style=flat-square)](https://github.com/championswimmer/pi-subagent-manager) — Delegate work to parallel subagents and monitor their progress.
-
 ## Install
 
 ```bash
 pi install npm:pi-faster
 ```
 
-## Usage
+## Why use it
+
+- One command, `/fast`, for fast mode across Anthropic, OpenAI, Gemini and Vertex AI.
+- Roughly 2x faster output, at a higher price.
+- Only touches requests for models known to support fast mode; other models are left alone.
+- Pauses itself for 10 minutes after a rate-limit or billing failure, so retries run at normal speed.
+- Rules live in an editable `fast-config.json`.
+
+## How to use
 
 ```text
 /fast          toggle
@@ -74,3 +70,15 @@ npm test
 ## License
 
 MIT
+
+## Check out my other Pi extensions
+
+- [![pi-background-monitor](https://img.shields.io/badge/🖥️_pi--background--monitor-lightgrey?style=flat-square)](https://github.com/championswimmer/pi-background-monitor) — Dedicated tmux background job monitoring.
+- [![pi-cache-graph](https://img.shields.io/badge/📊_pi--cache--graph-orange?style=flat-square)](https://github.com/championswimmer/pi-cache-graph) — Real-time prompt cache hit rates and token metrics.
+- [![pi-checklist](https://img.shields.io/badge/✅_pi--checklist-teal?style=flat-square)](https://github.com/championswimmer/pi-checklist) — Session task checklist with dependencies and a TUI renderer.
+- [![pi-context-decisions](https://img.shields.io/badge/🧠_pi--context--decisions-indigo?style=flat-square)](https://github.com/championswimmer/pi-context-decisions) — Selects relevant skills and optionally filters tools for each task.
+- [![pi-context-prune](https://img.shields.io/badge/✂️_pi--context--prune-green?style=flat-square)](https://github.com/championswimmer/pi-context-prune) — Prunes verbose tool outputs from context while preserving history.
+- [![pi-context-usage](https://img.shields.io/badge/🪟_pi--context--usage-purple?style=flat-square)](https://github.com/championswimmer/pi-context-usage) — Dot-grid visualization of context window token usage.
+- [![pi-faster](https://img.shields.io/badge/🚀_pi--faster-red?style=flat-square)](https://github.com/championswimmer/pi-faster) — Toggle provider fast mode (priority tier) with `/fast`.
+- [![pi-gauge](https://img.shields.io/badge/⚡_pi--gauge-yellow?style=flat-square)](https://github.com/championswimmer/pi-gauge) — Live tokens/sec and TTFT in the status bar.
+- [![pi-subagent-manager](https://img.shields.io/badge/🤖_pi--subagent--manager-blue?style=flat-square)](https://github.com/championswimmer/pi-subagent-manager) — Delegate work to parallel subagents and monitor their progress.
