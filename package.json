@@ -4,12 +4,36 @@
   "description": "pi extension: /fast toggles provider fast mode (Anthropic speed, OpenAI priority, Gemini/Vertex priority)",
   "type": "module",
   "license": "MIT",
-  "keywords": ["pi-package", "pi-extension", "fast-mode", "service-tier"],
-  "pi": { "extensions": ["./src/index.ts"] },
-  "files": ["src", "fast-config.json", "README.md", "LICENSE"],
+  "author": "Arnav Gupta <championswimmer@gmail.com>",
+  "homepage": "https://github.com/championswimmer/pi-faster#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/championswimmer/pi-faster.git"
+  },
+  "bugs": {
+    "url": "https://github.com/championswimmer/pi-faster/issues"
+  },
+  "keywords": [
+    "pi-package",
+    "pi-extension",
+    "fast-mode",
+    "service-tier"
+  ],
+  "pi": {
+    "extensions": [
+      "./src/index.ts"
+    ]
+  },
+  "files": [
+    "src",
+    "fast-config.json",
+    "README.md",
+    "LICENSE"
+  ],
   "scripts": {
     "check": "tsc --noEmit",
-    "test": "node --test tests/*.test.ts"
+    "test": "node --test tests/*.test.ts",
+    "prepublishOnly": "npm run check && npm test"
   },
   "peerDependencies": {
     "@earendil-works/pi-ai": "*",
@@ -20,5 +44,10 @@
     "@types/node": "^22.0.0",
     "typescript": "^5.6.3"
   },
-  "engines": { "node": ">=22.19.0" }
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
 }

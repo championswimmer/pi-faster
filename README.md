@@ -1,5 +1,7 @@
 # pi-faster
 
+[![npm](https://img.shields.io/npm/v/pi-faster.svg)](https://www.npmjs.com/package/pi-faster)
+
 [![pi-background-monitor](https://img.shields.io/badge/pi--background--monitor-tmux%20job%20monitor-blue?logo=github)](https://github.com/championswimmer/pi-background-monitor)
 [![pi-cache-graph](https://img.shields.io/badge/pi--cache--graph-cache%20stats-blue?logo=github)](https://github.com/championswimmer/pi-cache-graph)
 [![pi-checklist](https://img.shields.io/badge/pi--checklist-task%20checklist-blue?logo=github)](https://github.com/championswimmer/pi-checklist)
@@ -16,7 +18,7 @@ It only changes requests for models known to support fast mode. For any other mo
 ## Install
 
 ```bash
-pi install git:github.com/championswimmer/pi-faster
+pi install npm:pi-faster
 ```
 
 ## Usage

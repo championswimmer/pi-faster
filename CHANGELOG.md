@@ -11,4 +11,6 @@ All notable changes to this project are documented here.
 - OpenAI: `service_tier: "priority"` for responses, Azure responses, Codex responses and completions (provider `openai` only).
 - Gemini API: `config.serviceTier: "priority"`.
 - Vertex AI: `X-Vertex-AI-LLM-Shared-Request-Type: priority` header.
-- 10-minute pause after HTTP 400/402/403/404/429/529 on a fast-mode request.
+- 10-minute pause after HTTP 402/403/429/529 on a fast-mode request.
+- `fast-config.json`: data-driven rules for which models get which injection.
+- Notifications: cost note on `/fast on` and when switching to a supported model; hint on unsupported models; prompt-cache warning above 10k tokens.
