@@ -22,7 +22,8 @@
   "pi": {
     "extensions": [
       "./dist/index.js"
-    ]
+    ],
+    "image": "https://raw.githubusercontent.com/championswimmer/pi-faster/main/assets/banner.png"
   },
   "files": [
     "dist",
