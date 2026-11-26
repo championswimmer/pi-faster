@@ -1,58 +1,40 @@
-# AGENTS.md — pi-faster
+# AGENTS.md
 
-## Overview
+pi extension that adds `/fast [on|off|status]`. When on, it injects each provider's fast/priority tier into outgoing requests, but only for models listed in `fast-config.json`.
 
-This is a **pi extension** that adds `/fast [on|off|status]`, a toggle that injects each provider's fast mode / priority service tier into outgoing requests via pi's `before_provider_request` hook.
+## Layout
 
-## Repository Structure
+- `fast-config.json`: the data. `cacheWarnTokens` and `rules[]` (`id`, `apis`, optional `providers`, `models` regexes, optional `excludeModels`, optional `requires`, `inject` ops). First matching rule wins.
+- `src/fast.ts`: pure logic, no pi imports. `loadConfig`, `findRule`, `strategyFor` (returns rule id), `isEligible`, `applyFast(payload, model)`.
+- `src/index.ts`: pi wiring. `/fast` command, footer status, `before_provider_request` (applies `applyFast`), `after_provider_response` (10 min pause on 402/403/429/529 after an injected request), warnings.
+- `src/settings.ts`: persists `{enabled}` to `<agentDir>/pi-faster.json`.
+- `tests/fast.test.ts`: `node --test`.
 
-```text
-.
-├── AGENTS.md
-├── CHANGELOG.md
-├── LICENSE
-├── README.md
-├── package.json
-├── tsconfig.json
-├── src/
-│   ├── index.ts      # Extension entry: /fast command, footer status, hooks, cooldown
-│   ├── fast.ts       # Pure payload transforms and model eligibility (no pi imports)
-│   └── settings.ts   # Persistence of { enabled } in <agentDir>/pi-faster.json
-└── tests/            # node --test unit tests
-```
+## Inject ops
 
-## Key Files
+- `set`: only if the path is absent or null.
+- `append`: merges unique values into an array.
+- `setHeader`: case-insensitive name, never overwrites.
 
-### `src/index.ts`
-- registers `/fast` with `on|off|status` completions; no argument toggles
-- `before_provider_request`: calls `applyFast()` for the active model and returns the new payload
-- `after_provider_response`: on HTTP 400/402/403/404/429/529 for an injected request, pauses injection for 10 minutes and notifies
-- footer status key `pi-faster`: `↯ fast` or `fast: paused` on eligible models only; cleared when off or on ineligible models (no `n/a` state); refreshed on `session_start`, `model_select`, and toggle
+`applyFast` is copy-on-write and returns `undefined` when nothing changed. It matches on the payload's `model` field first, then `model.id`.
 
-### `src/fast.ts`
-Pure functions, unit-testable:
-- `strategyFor(model)` picks `anthropic`, `openai-tier`, `gemini-tier`, or `vertex-header` from api/provider/id
-- `anthropicFastKind(id)` returns `ga` (opus-5-5, fable-5-2, mythos-5-2) or `beta` (exactly claude-opus-5, adds beta `fast-mode-2026-02-01`)
-- `applyFast(payload, model)` returns a new payload or `undefined` when nothing should change; never overrides existing values
-- `isEligible(model)` drives the footer indicator
+## Rules to keep
 
-### `src/settings.ts`
-Reads/writes `<agentDir>/pi-faster.json` (`PI_CODING_AGENT_DIR` or `~/.pi/agent`). Best effort; missing/invalid file means off.
+- Allowlist only. Anthropic errors on unsupported models instead of downgrading, so never inject for unknown ones.
+- Keep `fast.ts` free of pi imports so tests need no mocks.
+- Vertex: send only `Shared-Request-Type: priority`, never `Request-Type: shared`, so Provisioned Throughput is used first.
+- Not supported on purpose: OpenAI ultrafast, Anthropic legacy `service_tier` auto/standard_only, Bedrock.
+- `claude-opus-5` and `claude-opus-5-5` are different models; regexes must not confuse them.
+- No build step: pi loads `.ts` directly.
 
-## Development
+## Changing supported models
+
+Edit `fast-config.json`, add a test in `tests/fast.test.ts`, and update the README table and CHANGELOG.
+
+## Commands
 
 ```bash
-pi -e ./src/index.ts   # load directly
-/fast status
-npm run check
+npm run check   # tsc --noEmit
 npm test
+pi -e ./src/index.ts
 ```
-
-## Architecture Notes
-
-- **No build step** — pi loads `.ts` directly; imports use `.js` suffixes
-- **Keep `fast.ts` pure** — no pi imports, so tests need no mocking
-- **Allowlist only** — Anthropic returns 400 for unsupported models rather than downgrading, so unknown models are never modified
-- **Vertex omits `Request-Type: shared`** on purpose so Provisioned Throughput is consumed first
-- **Not implemented, deliberately**: OpenAI "ultrafast", Bedrock, and Anthropic's legacy Priority Tier (`service_tier` auto/standard_only)
-- When changing supported models or payload shapes, update `fast.ts` header comment, the README table, and CHANGELOG together
