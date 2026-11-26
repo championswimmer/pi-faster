@@ -1,7 +1,8 @@
 # Belt and braces: package.json "files" is the real allowlist
 # (src, fast-config.json, README.md, LICENSE).
 tests/
-tsconfig.json
+src/
+tsconfig*.json
 AGENTS.md
 CHANGELOG.md
 package-lock.json

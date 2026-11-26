@@ -63,6 +63,7 @@ The exact rules live in [`fast-config.json`](fast-config.json), which ships with
 ```bash
 npm install
 npm run check
+npm run build   # emits dist/
 npm test
 ```
 

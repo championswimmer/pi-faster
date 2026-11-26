@@ -25,7 +25,7 @@ pi extension that adds `/fast [on|off|status]`. When on, it injects each provide
 - Vertex: send only `Shared-Request-Type: priority`, never `Request-Type: shared`, so Provisioned Throughput is used first.
 - Not supported on purpose: OpenAI ultrafast, Anthropic legacy `service_tier` auto/standard_only, Bedrock.
 - `claude-opus-5` and `claude-opus-5-5` are different models; regexes must not confuse them.
-- No build step: pi loads `.ts` directly.
+- Source is `src/*.ts`; `npm run build` emits `dist/*.js`, which is what `pi.extensions` points at (not committed, built on publish). Keep relative imports with `.js` suffixes.
 
 ## Changing supported models
 
@@ -36,5 +36,5 @@ Edit `fast-config.json`, add a test in `tests/fast.test.ts`, and update the READ
 ```bash
 npm run check   # tsc --noEmit
 npm test
-pi -e ./src/index.ts
+npm run build && pi -e ./dist/index.js
 ```
