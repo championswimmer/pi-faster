@@ -47,7 +47,7 @@ The exact rules live in [`fast-config.json`](fast-config.json), which ships with
 
 ## Warnings
 
-- `/fast on` warns if the current model has no fast mode.
+- `/fast on` says fast mode is on and costs more. On a model without fast mode it says so and suggests switching. Switching to a supported model while on repeats the cost note.
 - Toggling warns that the prompt cache will be missed once, if context is above 10k tokens (`cacheWarnTokens` in the config).
 - If a fast request fails with 402, 403, 429 or 529, fast mode pauses for 10 minutes so retries run at normal speed. `/fast` clears the pause.
 

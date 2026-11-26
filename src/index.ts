@@ -7,6 +7,7 @@ import { applyFast, cacheWarnTokens, isEligible } from "./fast.js";
 import { loadEnabled, saveEnabled } from "./settings.js";
 
 const STATUS_KEY = "pi-faster";
+const COST_NOTE = "Fast mode is on. Requests will cost more.";
 const COOLDOWN_MS = 10 * 60 * 1000;
 
 export default function piFaster(pi: ExtensionAPI) {
@@ -22,7 +23,11 @@ export default function piFaster(pi: ExtensionAPI) {
   };
 
   pi.on("session_start", (_e, ctx) => refresh(ctx));
-  pi.on("model_select", (_e, ctx) => refresh(ctx));
+  pi.on("model_select", (_e, ctx) => {
+    refresh(ctx);
+    // Fast mode already on and the user moved to a model that supports it: remind about cost.
+    if (enabled && ctx.hasUI && ctx.model && isEligible(ctx.model)) ctx.ui.notify(COST_NOTE, "info");
+  });
 
   pi.on("before_provider_request", (event, ctx) => {
     lastInjected = false;
@@ -67,12 +72,9 @@ export default function piFaster(pi: ExtensionAPI) {
       if (!ctx.hasUI) return;
       const m = ctx.model;
       const applies = m ? isEligible(m) : false;
-      ctx.ui.notify(`Fast mode ${enabled ? "ON" : "OFF"}.`, "info");
-      if (enabled && !applies)
-        ctx.ui.notify(
-          `Fast mode isn't available for the current model${m ? ` (${m.provider}/${m.id})` : ""}; requests are unchanged. It applies when you switch to a supported model (see fast-config.json).`,
-          "warning",
-        );
+      if (!enabled) ctx.ui.notify("Fast mode off.", "info");
+      else if (applies) ctx.ui.notify(COST_NOTE, "info");
+      else ctx.ui.notify("Fast mode on, but this model has no fast mode. Switch to a model that supports it.", "info");
       const tokens = ctx.getContextUsage()?.tokens ?? 0;
       if (enabled !== wasEnabled && applies && tokens > cacheWarnTokens())
         ctx.ui.notify(
