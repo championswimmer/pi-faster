@@ -32,6 +32,8 @@ pi install npm:pi-faster
 
 Off by default. The setting is saved in `~/.pi/agent/pi-faster.json` (or `$PI_CODING_AGENT_DIR`).
 
+If `pi-faster` is enabled in Subagent Manager's **Enabled extensions**, `/fast on` and `/fast off` in the main session also apply to the next eligible requests from already-running subagents in the same Pi process. Requests already sent aren't changed.
+
 The footer shows `↯ fast` when fast mode is on and the current model supports it, and `fast: paused` while it is paused after a failed request (see below). Otherwise it shows nothing.
 
 ## What it sends
