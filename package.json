@@ -1,6 +1,6 @@
 {
   "name": "pi-faster",
-  "version": "0.1.3",
+  "version": "0.2.0",
   "description": "pi extension: /fast toggles provider fast mode (Anthropic speed, OpenAI priority, Gemini/Vertex priority)",
   "type": "module",
   "license": "MIT",
