@@ -29,7 +29,7 @@ pi extension that adds `/fast [on|off|status]`. When on, it injects each provide
 
 ## Changing supported models
 
-Edit `fast-config.json`, add a test in `tests/fast.test.ts`, and update the README table and CHANGELOG.
+Edit `fast-config.json`, add a test in `tests/fast.test.ts`, and update the README table.
 
 ## Commands
 
@@ -41,4 +41,4 @@ npm run build && pi -e ./dist/index.js
 
 ## Releasing
 
-Commits follow Conventional Commits (`feat:`, `fix:`, `docs:`...); `cliff.toml` turns them into the changelog. To release: bump `version` in `package.json`, commit to `main`, then `git tag vX.Y.Z && git push --tags`. The `Release` workflow tests, publishes to npm (trusted publishing), creates the GitHub release with git-cliff notes, and commits the regenerated `CHANGELOG.md` to `main`. Do not edit `CHANGELOG.md` by hand.
+Follow [`.agents/skills/release/SKILL.md`](.agents/skills/release/SKILL.md). Commits follow Conventional Commits (`feat:`, `fix:`, `docs:`...); `cliff.toml` turns them into the changelog. To release: `npm version <major|minor|patch> -m "chore: release v%s"` and `git push --atomic origin main "$TAG"`. The `Release` workflow tests, publishes to npm (trusted publishing), creates or updates the GitHub release with git-cliff notes, and commits the regenerated `CHANGELOG.md` to `main`. Do not edit `CHANGELOG.md` by hand.
