@@ -23,19 +23,24 @@
     "extensions": [
       "./dist/index.js"
     ],
-    "image": "https://raw.githubusercontent.com/championswimmer/pi-faster/main/assets/banner.png"
+    "image": "https://raw.githubusercontent.com/championswimmer/pi-faster/main/assets/banner.png",
+    "changelogPath": "./CHANGELOG.txt"
   },
   "files": [
     "dist",
     "fast-config.json",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "CHANGELOG.txt"
   ],
   "scripts": {
     "build": "rm -rf dist && tsc -p tsconfig.build.json",
     "check": "tsc --noEmit",
     "test": "node --test tests/*.test.ts",
-    "prepublishOnly": "npm run check && npm test && npm run build"
+    "prepublishOnly": "npm run check && npm test && npm run build",
+    "changelog:generate": "node scripts/generate-changelog.mjs --history-only",
+    "changelog:check": "node scripts/generate-changelog.mjs --history-only --check",
+    "version": "node scripts/generate-changelog.mjs && git add CHANGELOG.txt"
   },
   "peerDependencies": {
     "@earendil-works/pi-ai": "*",
